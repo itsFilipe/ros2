@@ -1,0 +1,147 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="robo_estudo">
+
+  <!-- ==================== IMPORTANDO OUTROS ARQUIVOS XACRO ==================== -->
+  <!-- Incluímos nosso arquivo de fórmulas físicas de inércia usando $(find nome_do_pacote) -->
+  <xacro:include filename="$(find meu_robo_description)/urdf/inercia_macros.xacro"/>
+
+  <!-- ==================== 1. PROPRIEDADES (VARIÁVEIS) ==================== -->
+  <xacro:property name="chassi_comp" value="0.40"/>
+  <xacro:property name="chassi_larg" value="0.26"/>
+  <xacro:property name="chassi_alt"  value="0.10"/>
+  <xacro:property name="chassi_massa" value="2.0"/>
+
+  <xacro:property name="roda_raio"   value="0.07"/>
+  <xacro:property name="roda_larg"   value="0.04"/>
+  <xacro:property name="roda_massa"  value="0.2"/>
+
+  <!-- ==================== MATERIAIS ==================== -->
+  <material name="azul"><color rgba="0.1 0.3 0.8 1.0"/></material>
+  <material name="preto"><color rgba="0.15 0.15 0.15 1.0"/></material>
+  <material name="vermelho"><color rgba="0.8 0.1 0.1 1.0"/></material>
+  <material name="cinza"><color rgba="0.6 0.6 0.6 1.0"/></material>
+
+  <!-- ==================== 2. CHÃO E CHASSI (COM COLISÃO E INÉRCIA!) ==================== -->
+  <link name="base_footprint"/>
+
+  <joint name="footprint_to_base" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0.10" rpy="0 0 0"/>
+  </joint>
+
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <box size="${chassi_comp} ${chassi_larg} ${chassi_alt}"/>
+      </geometry>
+      <material name="azul"/>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="${chassi_comp} ${chassi_larg} ${chassi_alt}"/>
+      </geometry>
+    </collision>
+    <!-- Usamos a macro de inércia que importamos! -->
+    <xacro:inercia_caixa m="${chassi_massa}" x="${chassi_comp}" y="${chassi_larg}" z="${chassi_alt}">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </xacro:inercia_caixa>
+  </link>
+
+  <!-- ==================== 3. MACRO DE RODA ==================== -->
+  <xacro:macro name="criar_roda" params="prefixo lado">
+    <link name="roda_${prefixo}_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry>
+          <cylinder radius="${roda_raio}" length="${roda_larg}"/>
+        </geometry>
+        <material name="preto"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry>
+          <cylinder radius="${roda_raio}" length="${roda_larg}"/>
+        </geometry>
+      </collision>
+      <xacro:inercia_cilindro m="${roda_massa}" r="${roda_raio}" h="${roda_larg}">
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+      </xacro:inercia_cilindro>
+    </link>
+
+    <joint name="roda_${prefixo}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="roda_${prefixo}_link"/>
+      <origin xyz="-0.10 ${lado * (chassi_larg/2 + roda_larg/2)} -0.03" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:criar_roda prefixo="esquerda" lado="1"/>
+  <xacro:criar_roda prefixo="direita"  lado="-1"/>
+
+  <!-- ==================== 4. RODINHA BOBA, LIDAR E CÂMERA ==================== -->
+  <link name="rodinha_boba_link">
+    <visual>
+      <geometry><sphere radius="0.05"/></geometry>
+      <material name="cinza"/>
+    </visual>
+    <collision>
+      <geometry><sphere radius="0.05"/></geometry>
+    </collision>
+    <xacro:inercia_esfera m="0.1" r="0.05">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </xacro:inercia_esfera>
+  </link>
+
+  <joint name="rodinha_boba_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="rodinha_boba_link"/>
+    <origin xyz="0.12 0.0 -0.05" rpy="0 0 0"/>
+  </joint>
+
+  <link name="laser_link">
+    <visual>
+      <geometry><cylinder radius="0.05" length="0.04"/></geometry>
+      <material name="vermelho"/>
+    </visual>
+    <collision>
+      <geometry><cylinder radius="0.05" length="0.04"/></geometry>
+    </collision>
+    <xacro:inercia_cilindro m="0.15" r="0.05" h="0.04">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </xacro:inercia_cilindro>
+  </link>
+
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser_link"/>
+    <origin xyz="0.12 0.0 0.07" rpy="0 0 0"/>
+  </joint>
+
+  <link name="camera_link">
+    <visual>
+      <geometry><box size="0.04 0.08 0.04"/></geometry>
+      <material name="cinza"/>
+    </visual>
+    <collision>
+      <geometry><box size="0.04 0.08 0.04"/></geometry>
+    </collision>
+    <xacro:inercia_caixa m="0.05" x="0.04" y="0.08" z="0.04">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </xacro:inercia_caixa>
+  </link>
+
+  <joint name="pescoco_camera_joint" type="revolute">
+    <parent link="laser_link"/>
+    <child link="camera_link"/>
+    <origin xyz="0.0 0.0 0.04" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="${-pi/2}" upper="${pi/2}" effort="10.0" velocity="1.0"/>
+    <dynamics damping="0.1" friction="0.1"/>
+  </joint>
+
+  <!-- ==================== 5. PLUGINS DO GAZEBO ==================== -->
+  <xacro:include filename="$(find meu_robo_description)/urdf/gazebo.xacro"/>
+
+</robot>

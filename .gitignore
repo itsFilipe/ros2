@@ -24,3 +24,10 @@ compile_commands.json
 #   ros2 run micro_ros_setup create_agent_ws.sh   (gera microros_ws/src/uros)
 microros_ws/src/micro_ros_setup/
 microros_ws/src/uros/
+
+# Fotos pessoais (manual do chassi ZK-2WD e bancada) — ficam só no PC
+imagens/
+
+# Saída gerada pelo `ros2 run tf2_tools view_frames`
+frames_*.gv
+frames_*.pdf

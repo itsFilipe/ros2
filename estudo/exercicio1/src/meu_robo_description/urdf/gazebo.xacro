@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- =========================================================================
+       CONFIGURAÇÕES FÍSICAS E PLUGINS DO GAZEBO (ROS 2 JAZZY / GAZEBO HARMONIC)
+       ========================================================================= -->
+
+  <!-- 1. Rodinha Boba sem atrito (para escorregar livremente no chão como uma esfera de aço) -->
+  <gazebo reference="rodinha_boba_link">
+    <mu1>0.001</mu1>
+    <mu2>0.001</mu2>
+  </gazebo>
+
+  <!-- Atrito normal de borracha para os pneus das rodas tratoras -->
+  <gazebo reference="roda_esquerda_link">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+  </gazebo>
+
+  <gazebo reference="roda_direita_link">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+  </gazebo>
+
+  <gazebo>
+    <!-- 2. Plugin Differential Drive (Controlador de Robô de 2 Rodas)
+         - Escuta comandos de velocidade no tópico: /cmd_vel
+         - Calcula a física dos motores das juntas: roda_esquerda_joint e roda_direita_joint
+         - Publica a Odometria (/odom) e o TF dinâmico (odom -> base_footprint) em /tf! -->
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>roda_esquerda_joint</left_joint>
+      <right_joint>roda_direita_joint</right_joint>
+
+      <!-- Distância entre o centro da roda esquerda e o centro da roda direita -->
+      <wheel_separation>${chassi_larg + roda_larg}</wheel_separation>
+      <wheel_radius>${roda_raio}</wheel_radius>
+
+      <max_linear_acceleration>1.0</max_linear_acceleration>
+
+      <topic>cmd_vel</topic>
+      <odom_topic>odom</odom_topic>
+      <tf_topic>tf</tf_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_footprint</child_frame_id>
+      <odom_publish_frequency>30</odom_publish_frequency>
+    </plugin>
+
+    <!-- 3. Plugin Joint State Publisher do Gazebo
+         Lê o ângulo real das juntas na física do Gazebo e publica em /joint_states
+         para o robot_state_publisher atualizar os TFs das rodas e da câmera! -->
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <topic>joint_states</topic>
+      <joint_name>roda_esquerda_joint</joint_name>
+      <joint_name>roda_direita_joint</joint_name>
+      <joint_name>pescoco_camera_joint</joint_name>
+    </plugin>
+  </gazebo>
+
+</robot>

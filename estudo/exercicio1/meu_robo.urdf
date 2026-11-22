@@ -1,0 +1,140 @@
+<?xml version="1.0"?>
+<robot name="robo_estudo">
+
+  <!-- ==================== MATERIAIS (CORES) ==================== -->
+  <material name="azul">
+    <color rgba="0.1 0.3 0.8 1.0"/>
+  </material>
+
+  <material name="preto">
+    <color rgba="0.15 0.15 0.15 1.0"/>
+  </material>
+
+  <material name="vermelho">
+    <color rgba="0.8 0.1 0.1 1.0"/>
+  </material>
+
+  <material name="cinza">
+    <color rgba="0.6 0.6 0.6 1.0"/>
+  </material>
+
+  <!-- ==================== 1. SOMBRA NO CHÃO (BASE_FOOTPRINT) ==================== -->
+  <!-- Um link vazio (sem visual) que fica exatamente no chão (z = 0) -->
+  <link name="base_footprint"/>
+
+  <!-- Junta fixa que eleva o chassi 10cm acima do chão -->
+  <joint name="footprint_to_base" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0.10" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ==================== 2. CHASSI DO ROBÔ (BASE_LINK) ==================== -->
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <!-- Caixa: 40cm comprimento (X), 26cm largura (Y), 10cm altura (Z) -->
+        <box size="0.40 0.26 0.10"/>
+      </geometry>
+      <material name="azul"/>
+    </visual>
+  </link>
+
+  <!-- ==================== 3. RODA ESQUERDA ==================== -->
+  <link name="roda_esquerda_link">
+    <visual>
+      <!-- Deitamos APENAS o desenho do cilindro em 90 graus (1.5708 rad) no eixo X -->
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry>
+        <cylinder radius="0.07" length="0.04"/>
+      </geometry>
+      <material name="preto"/>
+    </visual>
+  </link>
+
+  <!-- Junta contínua (gira livremente no eixo Y) -->
+  <joint name="roda_esquerda_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="roda_esquerda_link"/>
+    <!-- 10cm para trás (-0.10 em X), 15cm para a esquerda (0.15 em Y), 3cm para baixo (-0.03 em Z) -->
+    <origin xyz="-0.10 0.15 -0.03" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <!-- ==================== 4. RODA DIREITA ==================== -->
+  <link name="roda_direita_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry>
+        <cylinder radius="0.07" length="0.04"/>
+      </geometry>
+      <material name="preto"/>
+    </visual>
+  </link>
+
+  <!-- Junta contínua (gira livremente no eixo Y) -->
+  <joint name="roda_direita_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="roda_direita_link"/>
+    <!-- 10cm para trás (-0.10 em X), 15cm para a direita (-0.15 em Y), 3cm para baixo (-0.03 em Z) -->
+    <origin xyz="-0.10 -0.15 -0.03" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <!-- ==================== 5. RODINHA BOBA (CASTER WHEEL) ==================== -->
+  <link name="rodinha_boba_link">
+    <visual>
+      <geometry>
+        <sphere radius="0.05"/>
+      </geometry>
+      <material name="cinza"/>
+    </visual>
+  </link>
+
+  <joint name="rodinha_boba_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="rodinha_boba_link"/>
+    <!-- 12cm para frente (0.12 em X), no meio (0 em Y), 5cm para baixo (-0.05 em Z) -->
+    <origin xyz="0.12 0.0 -0.05" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ==================== 6. SENSOR LIDAR ==================== -->
+  <link name="laser_link">
+    <visual>
+      <geometry>
+        <cylinder radius="0.05" length="0.04"/>
+      </geometry>
+      <material name="vermelho"/>
+    </visual>
+  </link>
+
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser_link"/>
+    <!-- 12cm para frente (0.12 em X), 0 em Y, 7cm para cima (0.07 em Z) -->
+    <origin xyz="0.12 0.0 0.07" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ==================== 7. CÂMERA COM PESCOÇO GIRATÓRIO (REVOLUTE) ==================== -->
+  <link name="camera_link">
+    <visual>
+      <geometry>
+        <!-- Uma caixinha representando a câmera -->
+        <box size="0.04 0.08 0.04"/>
+      </geometry>
+      <material name="cinza"/>
+    </visual>
+  </link>
+
+  <!-- Junta REVOLUTE: gira no eixo Z (esquerda/direita), mas limitada a -90° e +90° -->
+  <joint name="pescoco_camera_joint" type="revolute">
+    <parent link="laser_link"/>
+    <child link="camera_link"/>
+    <!-- Montada 4cm acima do LiDAR -->
+    <origin xyz="0.0 0.0 0.04" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <!-- Limite: de -1.57 rad (-90°) até +1.57 rad (+90°) -->
+    <limit lower="-1.5708" upper="1.5708" effort="10.0" velocity="1.0"/>
+  </joint>
+
+</robot>

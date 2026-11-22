@@ -1,0 +1,122 @@
+<?xml version="1.0"?>
+<!-- Note o xmlns:xacro no cabeçalho! É isso que ativa o Xacro -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="robo_estudo">
+
+  <!-- ==================== 1. PROPRIEDADES (VARIÁVEIS) ==================== -->
+  <!-- Se quiser mudar o tamanho do robô inteiro, basta mudar os números aqui! -->
+  <xacro:property name="chassi_comp" value="0.40"/>
+  <xacro:property name="chassi_larg" value="0.26"/>
+  <xacro:property name="chassi_alt"  value="0.10"/>
+
+  <xacro:property name="roda_raio"   value="0.07"/>
+  <xacro:property name="roda_larg"   value="0.04"/>
+
+  <!-- ==================== MATERIAIS ==================== -->
+  <material name="azul"><color rgba="0.1 0.3 0.8 1.0"/></material>
+  <material name="preto"><color rgba="0.15 0.15 0.15 1.0"/></material>
+  <material name="vermelho"><color rgba="0.8 0.1 0.1 1.0"/></material>
+  <material name="cinza"><color rgba="0.6 0.6 0.6 1.0"/></material>
+
+  <!-- ==================== 2. CHÃO E CHASSI ==================== -->
+  <link name="base_footprint"/>
+
+  <joint name="footprint_to_base" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0.10" rpy="0 0 0"/>
+  </joint>
+
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <!-- Usamos ${variavel} para acessar os valores definidos lá em cima -->
+        <box size="${chassi_comp} ${chassi_larg} ${chassi_alt}"/>
+      </geometry>
+      <material name="azul"/>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="${chassi_comp} ${chassi_larg} ${chassi_alt}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- ==================== 3. MACRO DE RODA (FUNÇÃO REUTILIZÁVEL) ==================== -->
+  <!-- Em vez de copiar e colar o código de 2 (ou 4) rodas, criamos um molde! -->
+  <!-- 'prefixo' recebe o nome (esquerda/direita) e 'lado' recebe +1 ou -1 -->
+  <xacro:macro name="criar_roda" params="prefixo lado">
+    <link name="roda_${prefixo}_link">
+      <visual>
+        <!-- pi já existe pronto no Xacro! pi/2 = 90 graus (1.5708 rad) -->
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry>
+          <cylinder radius="${roda_raio}" length="${roda_larg}"/>
+        </geometry>
+        <material name="preto"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry>
+          <cylinder radius="${roda_raio}" length="${roda_larg}"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="roda_${prefixo}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="roda_${prefixo}_link"/>
+      <!-- Fazemos conta matemática direto dentro de ${...}! -->
+      <!-- Metade da largura do chassi + metade da largura da roda, multiplicado por +1 (esq) ou -1 (dir) -->
+      <origin xyz="-0.10 ${lado * (chassi_larg/2 + roda_larg/2)} -0.03" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- Agora criamos as duas rodas com apenas 2 linhas! -->
+  <xacro:criar_roda prefixo="esquerda" lado="1"/>
+  <xacro:criar_roda prefixo="direita"  lado="-1"/>
+
+  <!-- ==================== 4. RODINHA BOBA, LIDAR E CÂMERA ==================== -->
+  <link name="rodinha_boba_link">
+    <visual>
+      <geometry><sphere radius="0.05"/></geometry>
+      <material name="cinza"/>
+    </visual>
+  </link>
+
+  <joint name="rodinha_boba_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="rodinha_boba_link"/>
+    <origin xyz="0.12 0.0 -0.05" rpy="0 0 0"/>
+  </joint>
+
+  <link name="laser_link">
+    <visual>
+      <geometry><cylinder radius="0.05" length="0.04"/></geometry>
+      <material name="vermelho"/>
+    </visual>
+  </link>
+
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser_link"/>
+    <origin xyz="0.12 0.0 0.07" rpy="0 0 0"/>
+  </joint>
+
+  <link name="camera_link">
+    <visual>
+      <geometry><box size="0.04 0.08 0.04"/></geometry>
+      <material name="cinza"/>
+    </visual>
+  </link>
+
+  <joint name="pescoco_camera_joint" type="revolute">
+    <parent link="laser_link"/>
+    <child link="camera_link"/>
+    <origin xyz="0.0 0.0 0.04" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <!-- Olha como fica mais legível usando -pi/2 e pi/2 em vez de -1.5708! -->
+    <limit lower="${-pi/2}" upper="${pi/2}" effort="10.0" velocity="1.0"/>
+  </joint>
+
+</robot>

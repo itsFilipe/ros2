@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- =========================================================================
+       MACROS DE INÉRCIA (FÍSICA PARA O GAZEBO)
+       Ninguém calcula matriz de inércia na mão no ROS 2! Usamos estas 3 macros
+       padrão da física (Caixa, Cilindro e Esfera) passando apenas a massa (m)
+       e as dimensões da peça.
+       ========================================================================= -->
+
+  <!-- 1. Inércia de uma Caixa (Box) -->
+  <xacro:macro name="inercia_caixa" params="m x y z *origin">
+    <inertial>
+      <xacro:insert_block name="origin"/>
+      <mass value="${m}"/>
+      <inertia ixx="${(1/12) * m * (y*y + z*z)}" ixy="0.0" ixz="0.0"
+               iyy="${(1/12) * m * (x*x + z*z)}" iyz="0.0"
+               izz="${(1/12) * m * (x*x + y*y)}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- 2. Inércia de um Cilindro (Cylinder) -->
+  <xacro:macro name="inercia_cilindro" params="m r h *origin">
+    <inertial>
+      <xacro:insert_block name="origin"/>
+      <mass value="${m}"/>
+      <inertia ixx="${(1/12) * m * (3*r*r + h*h)}" ixy="0.0" ixz="0.0"
+               iyy="${(1/12) * m * (3*r*r + h*h)}" iyz="0.0"
+               izz="${(1/2) * m * (r*r)}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- 3. Inércia de uma Esfera (Sphere) -->
+  <xacro:macro name="inercia_esfera" params="m r *origin">
+    <inertial>
+      <xacro:insert_block name="origin"/>
+      <mass value="${m}"/>
+      <inertia ixx="${(2/5) * m * r * r}" ixy="0.0" ixz="0.0"
+               iyy="${(2/5) * m * r * r}" iyz="0.0"
+               izz="${(2/5) * m * r * r}"/>
+    </inertial>
+  </xacro:macro>
+
+</robot>

@@ -1,0 +1,47 @@
+# Guia Rápido: ROS 2 Jazzy + TurtleBot3 + Gazebo
+
+Sistema: Ubuntu 24.04.4 LTS (Noble Numbat)
+Versão ROS: Jazzy
+
+## 1. Configuração do Ambiente
+Antes de rodar qualquer comando, carregue o ambiente do ROS 2:
+source /opt/ros/jazzy/setup.bash
+
+Defina o modelo do TurtleBot3 (burger, waffle ou waffle_pi):
+export TURTLEBOT3_MODEL=burger
+
+## 2. Testes Iniciais
+
+### Teste Rápido (Sem Simulador Pesado)
+Este comando inicia um nó "fake" para testar teleoperação e visualizar no RViz:
+ros2 launch turtlebot3_fake_node turtlebot3_fake_node.launch.py
+
+### Simulação no Gazebo (GZ Sim)
+Para abrir o mundo padrão com o robô:
+ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py
+
+Para abrir o cenário da "casa":
+ros2 launch turtlebot3_gazebo turtlebot3_house.launch.py
+
+### Teleoperação (Controle via Teclado)
+Em um novo terminal (lembre-se do source e export model):
+ros2 run turtlebot3_teleop teleop_keyboard
+
+### Navegação Autônoma (Nav2)
+ros2 launch turtlebot3_navigation2 navigation2.launch.py use_sim_time:=True
+
+## 3. Comandos Úteis de Diagnóstico
+Listar tópicos: ros2 topic list
+Ecoar odometria: ros2 topic echo /odom
+Ecoar Laser Scan: ros2 topic echo /scan
+Verificar nós: ros2 node list
+
+## Pacotes TurtleBot3 Instalados:
+- turtlebot3 (Metapackage)
+- turtlebot3_bringup
+- turtlebot3_description
+- turtlebot3_gazebo
+- turtlebot3_navigation2
+- turtlebot3_teleop
+- turtlebot3_cartographer
+- turtlebot3_msgs

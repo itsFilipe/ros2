@@ -10,6 +10,8 @@ Todo o código principal é escrito em C++ (`rclcpp`), incluindo controle de rob
 ```
 ros2/
 ├── README.md                    ← este arquivo
+├── assets/                      ← anotações de comandos (turtlesim, TurtleBot3) + mapa e params do Nav2
+├── estudo/                      ← exercícios de TF / URDF / Xacro (exercicio1 com guia, exercicio2)
 ├── microros_ws/                 ← workspace do agente micro-ROS (fontes de terceiros fora do git; ver .gitignore)
 ├── my_workspace/
 │   ├── template.cpp             ← esqueleto de nó para copiar
