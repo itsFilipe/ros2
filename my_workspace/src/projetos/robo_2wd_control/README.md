@@ -366,24 +366,25 @@ flowchart LR
     ENC_R ==>|"Pino D0"| G35
 ```
 
-#### Tabela de Pinagem Definitiva (V2)
+#### Tabela de Pinagem Definitiva (V2 — Sem precisar de emendas em Y)
 
 | Componente | Pino no Componente | Pino no ESP32 / Fonte | Função |
 | :--- | :--- | :--- | :--- |
-| **Step-Down (`LM2596`/`MP1584`)** | `IN+` e `IN-` | `+` e `-` das Baterias 18650 | Recebe $7.4\text{ V}$ a $8.4\text{ V}$ da bateria |
-| **Step-Down (`LM2596`/`MP1584`)** | `OUT+` e `OUT-` | `VIN` e `GND` do ESP32 | Entrega **$5.0\text{ V}$ regulados** para o ESP32 |
-| **Driver `TB6612FNG`** | `VM` | `+` das Baterias 18650 ($7.4\text{ V}\text{–}8.4\text{ V}$) | Energia direta de força para os 2 motores DC |
+| **Step-Down (`LM2596`)** | `IN+` | `+` da Bateria + Cabo p/ `VM` do `TB6612FNG` | Recebe $7.4\text{ V}$ a $8.4\text{ V}$ da bateria |
+| **Step-Down (`LM2596`)** | `IN-` | `-` (Fio Preto) da Bateria | Terra de entrada da bateria (não precisa de fio extra) |
+| **Step-Down (`LM2596`)** | `OUT+` e `OUT-` | `VIN` e `GND` do ESP32 | Entrega **$5.0\text{ V}$ regulados** para o ESP32 |
+| **Driver `TB6612FNG`** | `VM` | Cabo vindo do `IN+` ($7.4\text{ V}\text{–}8.4\text{ V}$) | Energia direta de força para os 2 motores DC |
 | **Driver `TB6612FNG`** | `VCC` | Pino `3V3` do ESP32 | Alimentação lógica interna do chip ($3.3\text{ V}$) |
-| **Driver `TB6612FNG`** | `STBY` | Pino `3V3` do ESP32 | Habilita a ponte H (precisa estar em nível alto `3.3V`) |
-| **Driver `TB6612FNG`** | `GND` | `GND` comum (Bateria + ESP32) | Terra unificado de todo o circuito |
-| **Driver `TB6612FNG` (Motor Esq)** | `PWMA` | `GPIO 25` | Controle de velocidade (PWM) da Roda Esquerda |
-| **Driver `TB6612FNG` (Motor Esq)** | `AIN1` / `AIN2` | `GPIO 26` / `GPIO 27` | Sentido de giro (Frente / Ré / Freio) da Roda Esquerda |
-| **Driver `TB6612FNG` (Motor Esq)** | `AO1` / `AO2` | Fios do Motor DC Esquerdo | Saída de potência para o Motor Esquerdo |
-| **Driver `TB6612FNG` (Motor Dir)** | `PWMB` | `GPIO 14` | Controle de velocidade (PWM) da Roda Direita |
-| **Driver `TB6612FNG` (Motor Dir)** | `BIN1` / `BIN2` | `GPIO 33` / `GPIO 32` | Sentido de giro (Frente / Ré / Freio) da Roda Direita |
-| **Driver `TB6612FNG` (Motor Dir)** | `BO1` / `BO2` | Fios do Motor DC Direito | Saída de potência para o Motor Direito |
-| **Encoder `HC-20K` Esquerdo** | `VCC` / `GND` / `D0` | `3V3` / `GND` / `GPIO 34` | Contagem de pulsos por interrupção da Roda Esquerda |
-| **Encoder `HC-20K` Direito** | `VCC` / `GND` / `D0` | `3V3` / `GND` / `GPIO 35` | Contagem de pulsos por interrupção da Roda Direita |
+| **Driver `TB6612FNG`** | `STBY` | Pino `D13` (`GPIO 13`) do ESP32 | Habilita a ponte H via software (`HIGH` = `3.3V`) |
+| **Driver `TB6612FNG`** | `GND` | Jumper vindo de um `GND` do ESP32 | Terra unificado de todo o circuito |
+| **Driver `TB6612FNG` (Motor Esq)** | `PWMA` | `D25` (`GPIO 25`) | Controle de velocidade (PWM) da Roda Esquerda |
+| **Driver `TB6612FNG` (Motor Esq)** | `AIN1` / `AIN2` | `D26` (`GPIO 26`) / `D27` (`GPIO 27`) | Sentido de giro (Frente / Ré / Freio) da Roda Esquerda |
+| **Driver `TB6612FNG` (Motor Esq)** | `AO1` / `AO2` | 2 Fios do Motor DC Esquerdo | Saída de potência para o Motor Esquerdo |
+| **Driver `TB6612FNG` (Motor Dir)** | `PWMB` | `D14` (`GPIO 14`) | Controle de velocidade (PWM) da Roda Direita |
+| **Driver `TB6612FNG` (Motor Dir)** | `BIN1` / `BIN2` | `D33` (`GPIO 33`) / `D32` (`GPIO 32`) | Sentido de giro (Frente / Ré / Freio) da Roda Direita |
+| **Driver `TB6612FNG` (Motor Dir)** | `BO1` / `BO2` | 2 Fios do Motor DC Direito | Saída de potência para o Motor Direito |
+| **Encoder `HC-20K` Esquerdo** | `VCC` / `GND` / `D0` | `D4` (`GPIO 4`) / `GND` (do TB6612) / `D34` (`GPIO 34`) | Contagem de pulsos por interrupção da Roda Esquerda |
+| **Encoder `HC-20K` Direito** | `VCC` / `GND` / `D0` | `D15` (`GPIO 15`) / `GND` (do TB6612) / `D35` (`GPIO 35`) | Contagem de pulsos por interrupção da Roda Direita |
 
 > [!TIP]
 > **Por que usar os `GPIO 34` e `GPIO 35` para os sensores `HC-20K`?**
@@ -475,18 +476,25 @@ stateDiagram-v2
     Etapa5_PseudoLiDAR_SLAM --> [*]
 ```
 
-### Checklist Prático de Cada Etapa:
-- [ ] **Etapa 1 — Revisão Elétrica e Solda:**
-  - Dessoldar os fios antigos dos 2 motores DC amarelos, limpar os terminais de cobre e refazer a solda com estanho novo.
-  - Regular o `LM2596` / `MP1584` para cravar **$5.0\text{ V}$** na saída antes de ligar no ESP32.
-- [ ] **Etapa 2 — Migração para ESP32 Standalone + `TB6612FNG`:**
-  - Retirar o Arduino Uno e o Shield HW-130 do chassi.
-  - Conectar o `TB6612FNG` nos GPIOs `25, 26, 27, 14, 32, 33` do ESP32.
-  - Atualizar o [`esp32_robot_brain.ino`](file:///home/filipe/Desktop/ros2/my_workspace/src/projetos/robo_2wd_control/arduino/esp32_robot_brain/esp32_robot_brain.ino) para acionar os pinos PWM diretamente no ESP32 (com failsafe integrado no próprio ESP32).
-- [ ] **Etapa 3 — Malha Fechada e Odometria com os 2x `HC-20K`:**
-  - Encaixar os discos de 20 furos no eixo interno dos motores e parafusar os sensores `HC-20K` no chassi.
-  - Ligar os pinos `D0` nos `GPIO 34` e `GPIO 35` do ESP32.
-  - Adicionar contagem por interrupção, cálculo de velocidade real ($\text{rad/s}$ e $\text{m/s}$), **PID de velocidade** (para as duas rodas girarem exatamente iguais) e publicação do tópico de odometria pelo micro-ROS.
+### 📌 Diário de Progresso e Pendências Atuais:
+
+#### ✅ O que já fizemos:
+- [x] Desmontar o Arduino Uno + Shield HW-130 antigo do chassi.
+- [x] Soldar as 2 barras de pinos no driver **`TB6612FNG`** (pinos compridos para o lado dos nomes `VM`, `VCC`, `GND`, etc., e solda do lado do chip preto).
+- [x] Refazer a solda dos fios nos terminais dos **2 Motores DC Amarelos**.
+- [x] Soldar a entrada do **`LM2596`** e calibrar o trimpot com o multímetro para cravar **`5.0V`** na saída (`OUT+` / `OUT-`).
+- [x] Encaixar as rodas e os **2 discos pretos de 20 furos** nos eixos dos motores.
+- [x] Atualizar o firmware [`esp32_robot_brain.ino`](file:///home/filipe/Desktop/ros2/my_workspace/src/projetos/robo_2wd_control/arduino/esp32_robot_brain/esp32_robot_brain.ino) (Versão 2.1) com controle direto do `TB6612FNG` + leitura por interrupção dos 2 sensores `HC-20K` + publicação em `/wheel_encoders` (10 Hz).
+
+#### ⏳ Pendências Atuais (Onde paramos):
+- [ ] **Pendência 1 (`IN-` do LM2596):** Ignorar o fio extra que soltou do `IN-` (deixar só o fio preto da bateria soldado no `IN-`). Usaremos um jumper Fêmea-Fêmea normal entre um pino `GND` do ESP32 e o `GND` do `TB6612FNG`.
+- [ ] **Pendência 2 (Pontas Fêmea nos 4 fios das rodas):** Emendar uma metade de cabo jumper Fêmea nas 4 pontas soltas dos fios dos motores (torcendo o cobre e isolando com fita isolante ou pingo de solda) para poder espetar em `AO1`, `AO2`, `BO1` e `BO2` do `TB6612FNG`.
+- [ ] **Pendência 3 (Fixar os 2 sensores `HC-20K` na base):** Prender os dois sensores `HC-20K` no chassi de acrílico (com fita dupla-face, cola quente ou abraçadeira/arame) alinhados com os discos de 20 furos.
+- [ ] **Pendência 4 (Espetar os cabos Jumper e Gravar o ESP32):**
+  - Conectar os jumpers conforme a Tabela de Pinagem V2 acima.
+  - Gravar o [`esp32_robot_brain.ino`](file:///home/filipe/Desktop/ros2/my_workspace/src/projetos/robo_2wd_control/arduino/esp32_robot_brain/esp32_robot_brain.ino) no ESP32 via Arduino IDE e testar as rodas + leitura de `/wheel_encoders`.
+
+#### 🚀 Próximas Etapas (Após fechar a montagem V2):
 - [ ] **Etapa 4 — Integração do Samsung Galaxy S24 FE (Câmera + IMU):**
   - Prender o S24 FE na frente do chassi.
   - Criar o nó ROS 2 receptor de vídeo e IMU do S24 FE e adicionar o link da câmera/IMU no [`robo_2wd.urdf`](file:///home/filipe/Desktop/ros2/my_workspace/src/projetos/robo_2wd_control/urdf/robo_2wd.urdf).
