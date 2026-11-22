@@ -34,6 +34,10 @@
 #define AGENT_IP "192.168.18.9" // ← IP do seu notebook Ubuntu
 #define AGENT_PORT 8888         // Porta padrão do micro-ROS Agent
 
+#ifndef LED_BUILTIN
+#define LED_BUILTIN 2           // LED azul embutido do ESP32 (GPIO 2)
+#endif
+
 // ═══════════════════════════════════════════════════════════════════════════
 
 rcl_publisher_t publisher;

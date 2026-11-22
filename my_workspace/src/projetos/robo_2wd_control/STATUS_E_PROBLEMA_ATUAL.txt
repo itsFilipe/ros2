@@ -1,0 +1,106 @@
+================================================================================
+RESUMO DO PROGRESSO E DIAGNÓSTICO DO PROBLEMA ATUAL — ROBO_2WD_CONTROL (V2)
+Data: 22/11/2026
+Diretório: /home/filipe/Desktop/ros2/my_workspace/src/projetos/robo_2wd_control
+================================================================================
+
+1. O QUE FOI FEITO NO HARDWARE (UPGRADE V1 -> V2):
+--------------------------------------------------------------------------------
+- O conjunto antigo (Arduino Uno + Motor Shield HW-130 L293D) foi removido.
+- Nova arquitetura física montada:
+  * Microcontrolador único: ESP32 DOIT DevKit V1 (30 pinos) rodando micro-ROS via Wi-Fi UDP.
+  * Driver de motor: Ponte H Dupla TB6612FNG (pinos soldados com barras compridas para o lado dos nomes).
+  * Regulador de tensão: Conversor Step-Down LM2596 alimentado por 2x baterias Li-ion 18650 em série (~7.8V a 8.4V) e calibrado com multímetro para entregar 5.0V na saída (OUT+ / OUT-).
+  * Motores DC: Soldas refeitas nos 2 motores amarelos TT e adicionados conectores Jumper Fêmea nas 4 pontas.
+  * Encoders Ópticos: 2x módulos HC-20K + discos de 20 furos encaixados mecanicamente no chassi (os 6 fios dos encoders ainda NÃO foram conectados ao ESP32 para simplificar os testes iniciais dos motores).
+
+2. ESQUEMA EXATO DAS LIGAÇÕES ATUAIS (SEM OS ENCODERS CONECTADOS AINDA):
+--------------------------------------------------------------------------------
+A) Alimentação (Bateria 2x 18650 -> LM2596 -> ESP32 e TB6612FNG):
+   - IN+ do LM2596  : Fio Vermelho (+) da Bateria + 1 cabo jumper indo para o pino VM do TB6612FNG.
+   - IN- do LM2596  : Fio Preto (-) da Bateria (apenas o fio preto da bateria, pois o cabo extra soltou).
+   - OUT+ do LM2596 : Conectado ao pino VIN do ESP32 (5.0V medidos no multímetro).
+   - OUT- do LM2596 : Conectado ao pino GND do ESP32 (o GND ao lado do VIN).
+
+B) Lado de Potência/Motores do TB6612FNG (8 pinos, do 1º ao 8º):
+   - 1º VM  : Cabo vindo do IN+ do LM2596 (~8V da bateria).
+   - 2º VCC : Pino 3V3 do ESP32.
+   - 3º GND : Pino GND do ESP32 (o GND vizinho ao pino 3V3).
+   - 4º AO1 : Fio 1 do Motor Esquerdo.
+   - 5º AO2 : Fio 2 do Motor Esquerdo.
+   - 6º BO2 : Fio 1 do Motor Direito.
+   - 7º BO1 : Fio 2 do Motor Direito.
+   - 8º GND : Vazio.
+
+C) Lado de Controle do TB6612FNG (ligado em fila reta nos pinos seguidos do ESP32):
+   - 1º PWMA <-> D32 (GPIO 32)
+   - 2º AIN2 <-> D33 (GPIO 33)
+   - 3º AIN1 <-> D25 (GPIO 25)
+   - 4º STBY <-> D26 (GPIO 26)
+   - 5º BIN1 <-> D27 (GPIO 27)
+   - 6º BIN2 <-> D14 (GPIO 14)
+   - 7º PWMB <-> D12 (GPIO 12)  [OBS: testado também desespetando o D12]
+   - 8º GND  <-> Vazio
+
+3. O QUE ACONTECEU NOS TESTES E PROBLEMA ATUAL A RESOLVER:
+--------------------------------------------------------------------------------
+- Incidente inicial já corrigido:
+  * Inicialmente o fio do IN+ estava espetado por engano no GND do TB6612FNG quando o ESP32 foi ligado no USB, o que aqueceu o LM2596.
+  * Foi corrigido passando o fio do IN+ para o pino VM do TB6612FNG.
+  * Medição posterior com multímetro confirmou: IN = ~8V e OUT = 5.0V.
+
+- Comportamento observado nos 2 testes de movimento:
+  * Teste 1 (com firmware v2.1):
+    - O código foi gravado via USB na Arduino IDE (Board: ESP32 Dev Module).
+    - Ao ligar na bateria, o ESP32 conectou ao micro_ros_agent (UDP porta 8888, IP do PC 192.168.18.9, IP do ESP32 192.168.18.238) e acendeu a luz azul.
+    - Ao enviar comando de movimento pelo `wasd_teleop_node` (tecla W a 100% de potência), o carrinho ANDOU um pouco e imediatamente PAROU, apagando a luz azul e ficando apenas com a luz vermelha do ESP32 acesa.
+  * Teste 2 (com firmware v2.2 — após adicionar `RTC_CNTL_BROWN_OUT_REG = 0` e teto PWM 220):
+    - Logo após gravar o código, o ESP32 conectou ao ROS 2 (confirmado via `ros2 node list` -> `/esp32_robot_brain` e `ros2 topic list` -> `/wheel_encoders`).
+    - Ao apertar `W` novamente, aconteceu o mesmo sintoma: o carrinho andou por um instante, parou, desconectou do Wi-Fi (parou de responder a `ping 192.168.18.238`) e a luz azul apagou (ficando só a luz vermelha acesa).
+    - Mesmo tirando o fio do pino D12 e recolocando a pilha no suporte, o LED azul não voltou a acender na bateria.
+
+4. HIPÓTESES TÉCNICAS E PRÓXIMOS PASSOS PARA O PRÓXIMO AGENTE / IDE:
+--------------------------------------------------------------------------------
+1) Caminho da Corrente de Retorno (GND) dos Motores passando por dentro do ESP32:
+   - Como o fio de GND do TB6612FNG não está ligado direto no IN- (ou OUT-) do LM2596, toda a corrente de partida dos 2 motores DC (~1.5A a 2A que entra pelo pino VM) está retornando pelo pino GND do TB6612FNG -> pino GND direito do ESP32 -> trilha interna da placa do ESP32 -> pino GND esquerdo do ESP32 -> OUT- do LM2596 -> IN- da bateria.
+   - Esse retorno de alta corrente dos motores atravessando os pinos jumper de GND do ESP32 pode causar queda de tensão no contato (mau contato/resistência nos jumpers de VIN/GND) ou ruído severo no regulador de 3.3V do ESP32 quando os motores partem.
+
+2) Diagnóstico imediato recomendado na próxima sessão:
+   - Passo A: Conectar o ESP32 no cabo USB do PC (desconectando o pino VIN) e abrir o **Serial Monitor (115200 baud)** da Arduino IDE para ver o que o ESP32 imprime no boot (se ele está iniciando normalmente no USB, se está preso em `set_microros_wifi_transports` esperando o Wi-Fi/Agent, ou se sofreu dano/queda de tensão no regulador AMS1117 de 3.3V ao alimentar pelo pino VIN).
+   - Passo B: Medir com o multímetro a tensão diretamente entre os pinos **3V3 e GND em cima da placa do ESP32** quando alimentado pela bateria (via LM2596 no pino VIN), para verificar se os 5.0V do OUT+ estão realmente chegando ao pino VIN do ESP32 e se o regulador interno do ESP32 está gerando 3.3V.
+   - Passo C: Implementar rampa de aceleração progressiva (Soft-Start) no PWM dos motores e, se possível, ligar o GND de potência do TB6612FNG diretamente no GND do LM2596/bateria em vez de atravessar a placa do ESP32.
+================================================================================
+
+5. DIAGNÓSTICO (22/11/2026) E FIRMWARE v2.3:
+--------------------------------------------------------------------------------
+- "LED azul apagado + LED vermelho aceso" NÃO significa ESP32 queimado:
+  a função set_microros_wifi_transports() da lib micro_ros_arduino tem um
+  while(WiFi.status() != WL_CONNECTED) interno, SEM piscar o LED. Ou seja, o
+  ESP32 REINICIOU no pico dos motores e ficou preso tentando reconectar o Wi-Fi
+  (o rádio Wi-Fi puxa picos de ~400 mA e a alimentação não estava aguentando).
+- O firmware v2.2 dizia ter "auto-reconexão", mas o loop() não reconectava nada.
+- Desligar o brownout (RTC_CNTL_BROWN_OUT_REG = 0) só mascara o problema e
+  pode deixar o ESP32 "zumbi" com tensão baixa. Removido na v2.3.
+- v2.3: soft-start (0 -> PWM máx em ~0.3 s), PWM máx 180 (~5.9 V nos TT),
+  reconexão real (ping no agent + recriação das entidades), vigia do Wi-Fi,
+  motivo do reset no Serial, LED: rápido = sem Wi-Fi / lento = sem agent / fixo = OK.
+
+CORREÇÕES DE HARDWARE (em ordem de prioridade):
+  1) GND de potência: ligar um GND do TB6612FNG DIRETO no negativo da bateria
+     (IN- do LM2596), com fio curto. Manter também TB6612 GND <-> ESP32 GND.
+  2) Capacitor eletrolítico 470–1000 µF (≥16 V) entre VM e GND no TB6612FNG.
+  3) Capacitor 100 nF cerâmico soldado nos terminais de cada motor TT.
+  4) Capacitor 220–470 µF entre VIN e GND do ESP32.
+  5) Medir as 18650 (cada uma ≥3.7 V) e o OUT do LM2596 COM CARGA (ESP32
+     conectando no Wi-Fi). O LM2596 já esquentou num curto e pode estar fraco.
+  6) Teste isolado: ESP32 no USB do PC (VIN desconectado) + motores na bateria
+     (GND comum). Se assim não reiniciar => problema 100% na alimentação do ESP32.
+
+6. DECISÕES DA CONVERSA (22/11/2026) — RETOMAR DAQUI:
+--------------------------------------------------------------------------------
+- Baterias 18650 confirmadas carregadas.
+- GND de potência: SOLDAR o jumper na ilha IN- do LM2596 junto com o fio preto
+  (não cortar o fio da bateria). Cuidado para não fazer ponte com o IN+.
+- Depois: gravar a v2.3 com o ESP32 só no USB (VIN desligado) e olhar o Serial.
+- Capacitores só se ainda reiniciar.
+- Lista completa de pendências: README.md, seção 7, "Pendências Atuais".

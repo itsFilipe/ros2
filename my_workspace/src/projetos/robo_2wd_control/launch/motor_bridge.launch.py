@@ -10,9 +10,9 @@ Um launch file permite:
   - Compor sistemas maiores (ex: incluir outros launch files)
 
 USO:
-  ros2 launch motor_bridge motor_bridge.launch.py
-  ros2 launch motor_bridge motor_bridge.launch.py serial_port:=/dev/ttyUSB0
-  ros2 launch motor_bridge motor_bridge.launch.py serial_port:=/dev/ttyACM0 baud_rate:=115200
+  ros2 launch robo_2wd_control motor_bridge.launch.py
+  ros2 launch robo_2wd_control motor_bridge.launch.py serial_port:=/dev/ttyUSB0
+  ros2 launch robo_2wd_control motor_bridge.launch.py serial_port:=/dev/ttyACM0 baud_rate:=115200
 """
 
 from launch import LaunchDescription

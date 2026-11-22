@@ -1,11 +1,11 @@
 /**
  * motor_bridge_node.cpp
  *
- * Node ROS2 (rclcpp) que faz a ponte entre o tópico /motor_cmd e um
+ * Node ROS2 (rclcpp) que faz a ponte entre o tópico /cmd_vel e um
  * Arduino conectado via USB serial.
  *
  * FLUXO:
- *   /motor_cmd (Int32) → callback → formata string → write() na porta serial
+ *   /cmd_vel (Twist) → callback → formata string → write() na porta serial
  *
  * PROTOCOLO SERIAL:
  *   Texto simples terminado em '\n' com dois valores (esquerda,direita).
@@ -135,7 +135,7 @@ public:
   {
     // ── Parâmetros ─────────────────────────────────────────────────────────
     // Declarar parâmetros permite alterá-los em runtime via:
-    //   ros2 run motor_bridge motor_bridge_node --ros-args -p serial_port:=/dev/ttyUSB0
+    //   ros2 run robo_2wd_control motor_bridge_node --ros-args -p serial_port:=/dev/ttyUSB0
     // ou no launch file, sem precisar recompilar.
     this->declare_parameter<std::string>("serial_port", "/dev/ttyACM0");
     this->declare_parameter<int>("baud_rate", 9600);

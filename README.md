@@ -1,7 +1,7 @@
 # ROS2 — Referência Rápida em C++ e Projetos de Robótica
 
 Este repositório contém exemplos e projetos desenvolvidos durante o aprendizado de ROS 2 (Jazzy / Humble).
-Todo o código principal é escrito em C++ (`rclcpp`), incluindo controle de robô real com **ESP32 (micro-ROS) + Arduino** e simulação 3D no **Gazebo (URDF)**.
+Todo o código principal é escrito em C++ (`rclcpp`), incluindo controle de robô real com **ESP32 (micro-ROS via Wi-Fi) + ponte H TB6612FNG** e simulação 3D no **Gazebo (URDF)**.
 
 ---
 
@@ -10,7 +10,7 @@ Todo o código principal é escrito em C++ (`rclcpp`), incluindo controle de rob
 ```
 ros2/
 ├── README.md                    ← este arquivo
-├── microros_ws/                 ← workspace do agente micro-ROS (Wi-Fi UDP / Serial)
+├── microros_ws/                 ← workspace do agente micro-ROS (fontes de terceiros fora do git; ver .gitignore)
 ├── my_workspace/
 │   ├── template.cpp             ← esqueleto de nó para copiar
 │   └── src/
@@ -19,7 +19,7 @@ ros2/
 │       │   ├── contar_numeros/  pub+sub contando inteiros
 │       │   └── lidar_node/      publisher de sensor lidar simulado
 │       ├── projetos/            ← aplicações completas
-│       │   ├── robo_2wd_control/ 🚗 Robô 2WD Real (ESP32+Arduino) + Simulação Gazebo (URDF) + Controle WASD
+│       │   ├── robo_2wd_control/ 🚗 Robô 2WD Real (ESP32 + TB6612FNG + micro-ROS) + Gazebo (URDF) + WASD/Joystick Web
 │       │   ├── pega_pega_turtlesim/ jogo pega-pega autônomo no Turtlesim
 │       │   ├── battery_led/     bateria + painel LED via service
 │       │   ├── my_first_robot/  walker autônomo com lidar

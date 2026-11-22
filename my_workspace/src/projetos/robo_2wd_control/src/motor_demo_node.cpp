@@ -1,7 +1,7 @@
 /**
  * motor_demo_node.cpp
  *
- * Node de demonstração que publica automaticamente em /motor_cmd,
+ * Node de demonstração que publica automaticamente em /cmd_vel,
  * fazendo o motor executar uma sequência animada em loop:
  *
  *   1. Acelera de 0 → 100 (frente)
@@ -13,8 +13,8 @@
  *   ... repete
  *
  * COMO USAR:
- *   Terminal 1: ros2 run motor_bridge motor_bridge_node --ros-args -p serial_port:=/dev/ttyUSB0
- *   Terminal 2: ros2 run motor_bridge motor_demo_node
+ *   Terminal 1: ros2 run robo_2wd_control motor_bridge_node --ros-args -p serial_port:=/dev/ttyUSB0
+ *   Terminal 2: ros2 run robo_2wd_control motor_demo_node
  *
  * COMO PARAR O MOTOR COM SEGURANÇA:
  *   Ctrl+C no motor_demo_node → o motor para automaticamente (envia velocidades 0)

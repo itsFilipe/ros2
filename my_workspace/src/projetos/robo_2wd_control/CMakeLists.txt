@@ -19,7 +19,7 @@ add_executable(motor_bridge_node src/motor_bridge_node.cpp)
 ament_target_dependencies(motor_bridge_node rclcpp std_msgs geometry_msgs)
 
 # --- Node de demonstração ---
-# Publica automaticamente em /motor_cmd para testar o motor sem comandos manuais.
+# Publica automaticamente em /cmd_vel para testar o motor sem comandos manuais.
 add_executable(motor_demo_node src/motor_demo_node.cpp)
 ament_target_dependencies(motor_demo_node rclcpp std_msgs geometry_msgs)
 
@@ -29,7 +29,7 @@ ament_target_dependencies(wasd_teleop_node rclcpp geometry_msgs)
 
 # --- Instalação ---
 # O executável precisa ir para lib/${PROJECT_NAME} para o
-# `ros2 run motor_bridge motor_bridge_node` funcionar.
+# `ros2 run robo_2wd_control <node>` funcionar.
 install(TARGETS
   motor_bridge_node
   motor_demo_node

@@ -18,3 +18,9 @@ __pycache__/
 .idea/
 compile_commands.json
 .clangd
+
+# micro-ROS: repositórios de terceiros. Recriar com:
+#   git clone -b jazzy https://github.com/micro-ROS/micro_ros_setup.git microros_ws/src/micro_ros_setup
+#   ros2 run micro_ros_setup create_agent_ws.sh   (gera microros_ws/src/uros)
+microros_ws/src/micro_ros_setup/
+microros_ws/src/uros/

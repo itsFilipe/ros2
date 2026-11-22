@@ -200,7 +200,7 @@ flowchart LR
 robo_2wd_control/
 ├── arduino/
 │   ├── esp32_robot_brain/
-│   │   └── esp32_robot_brain.ino       ← Firmware principal do ESP32 (Wi-Fi + micro-ROS + Cinemática)
+│   │   └── esp32_robot_brain.ino       ← Firmware principal do ESP32 v2.3 (Wi-Fi + micro-ROS + Cinemática + Soft-Start)
 │   ├── motor_bridge_arduino/
 │   │   └── motor_bridge_arduino.ino    ← Firmware V1 do Arduino Uno + Shield HW-130 (SoftwareSerial + AFMotor)
 │   └── esp32_microros_hello/
@@ -217,6 +217,7 @@ robo_2wd_control/
 │   └── robo_2wd.urdf                   ← Modelo 3D, inércia, colisão e plugin DiffDrive do Gazebo Harmonic
 ├── CMakeLists.txt                      ← Regras de compilação ament_cmake (C++ e instalação Python/URDF/Launch)
 ├── package.xml                         ← Manifesto ROS 2 e dependências (rclcpp, std_msgs, geometry_msgs)
+├── STATUS_E_PROBLEMA_ATUAL.txt         ← Diário técnico do bug atual (reset do ESP32 ao acelerar) e decisões
 └── README.md                           ← Esta documentação completa
 ```
 
@@ -265,12 +266,15 @@ sequenceDiagram
   - Parada automática imediata (`stopNow()`) se o usuário soltar o dedo da tela, bloquear o celular ou trocar de aba (`visibilitychange` / `blur`), além de um *watchdog* de $400\text{ ms}$ no servidor ROS 2.
 
 #### 3. [`arduino/esp32_robot_brain/esp32_robot_brain.ino`](file:///home/filipe/Desktop/ros2/my_workspace/src/projetos/robo_2wd_control/arduino/esp32_robot_brain/esp32_robot_brain.ino) — Cérebro micro-ROS no ESP32
-* **O que faz:** Conecta o ESP32 ao Wi-Fi e registra o nó `esp32_robot_brain` no `micro_ros_agent` via UDP na porta `8888`.
+* **O que faz (v2.3):** Conecta o ESP32 ao Wi-Fi e registra o nó `esp32_robot_brain` no `micro_ros_agent` via UDP na porta `8888`. Assina `/cmd_vel`, aciona o `TB6612FNG` e publica `/wheel_encoders` a 10 Hz.
 * **Cinemática Diferencial e Compensação de Zona Morta:**
-  - Na função [`cmd_vel_callback`](file:///home/filipe/Desktop/ros2/my_workspace/src/projetos/robo_2wd_control/arduino/esp32_robot_brain/esp32_robot_brain.ino#L64-L91), converte `linear.x` e `angular.z` em porcentagens para cada roda:
+  - Na função `cmd_vel_callback`, converte `linear.x` e `angular.z` em porcentagens para cada roda:
     $$\text{left\_pct} = (\text{linear.x} - \text{angular.z}) \times 100$$
     $$\text{right\_pct} = (\text{linear.x} + \text{angular.z}) \times 100$$
-  - Na função [`percentToPWM`](file:///home/filipe/Desktop/ros2/my_workspace/src/projetos/robo_2wd_control/arduino/esp32_robot_brain/esp32_robot_brain.ino#L56-L60), mapeia `1%..100%` para a faixa de PWM `130..255`, vencendo a zona morta de atrito estático da caixa de redução dos motores amarelos.
+  - Na função `percentToPWM`, mapeia `1%..100%` para a faixa de PWM `PWM_MIN..PWM_MAX` (`90..180`), vencendo a zona morta de atrito estático sem passar de ~6 V nos motores TT com 2x 18650.
+* **Soft-Start:** o callback só define o PWM *alvo*; `updateMotorRamp()` no `loop()` sobe o PWM real aos poucos (`RAMP_PWM_PER_S = 600`, ~0,3 s de 0 a 180). Reduzir é imediato e inverter o sentido passa antes por zero, evitando picos de corrente.
+* **Reconexão e Segurança:** máquina de estados `WAITING_AGENT → AGENT_AVAILABLE → AGENT_CONNECTED → AGENT_DISCONNECTED` com `rmw_uros_ping_agent()`: se o agent cair, os motores param e as entidades são recriadas sozinhas. Se o Wi-Fi ficar fora por 30 s, o ESP32 reinicia. Failsafe de 1,5 s sem `/cmd_vel`.
+* **Diagnóstico pelo Serial (115200):** imprime o motivo do último reset (`BROWNOUT`, `PANIC`, `WATCHDOG`...). LED azul: pisca rápido = sem Wi-Fi, pisca lento = sem agent, aceso fixo = conectado.
 
 #### 4. [`urdf/robo_2wd.urdf`](file:///home/filipe/Desktop/ros2/my_workspace/src/projetos/robo_2wd_control/urdf/robo_2wd.urdf) e [`launch/sim_gazebo.launch.py`](file:///home/filipe/Desktop/ros2/my_workspace/src/projetos/robo_2wd_control/launch/sim_gazebo.launch.py) — Gêmeo Digital 3D
 * **Modelagem Física Realista:** Define `base_footprint` $\rightarrow$ `base_link` (chassi $20 \times 14 \times 1.5\text{ cm}$, massa $500\text{ g}$) $\rightarrow$ `left_wheel` e `right_wheel` (juntas `continuous`, raio $3.3\text{ cm}$, separadas por $17\text{ cm}$, atrito $\mu = 1.0$) e `caster_wheel` (esfera frontal com atrito quase zero $\mu = 0.001$ para deslizar livremente).
@@ -375,13 +379,13 @@ flowchart LR
 | **Step-Down (`LM2596`)** | `OUT+` e `OUT-` | `VIN` e `GND` do ESP32 | Entrega **$5.0\text{ V}$ regulados** para o ESP32 |
 | **Driver `TB6612FNG`** | `VM` | Cabo vindo do `IN+` ($7.4\text{ V}\text{–}8.4\text{ V}$) | Energia direta de força para os 2 motores DC |
 | **Driver `TB6612FNG`** | `VCC` | Pino `3V3` do ESP32 | Alimentação lógica interna do chip ($3.3\text{ V}$) |
-| **Driver `TB6612FNG`** | `STBY` | Pino `D13` (`GPIO 13`) do ESP32 | Habilita a ponte H via software (`HIGH` = `3.3V`) |
 | **Driver `TB6612FNG`** | `GND` | Jumper vindo de um `GND` do ESP32 | Terra unificado de todo o circuito |
-| **Driver `TB6612FNG` (Motor Esq)** | `PWMA` | `D25` (`GPIO 25`) | Controle de velocidade (PWM) da Roda Esquerda |
-| **Driver `TB6612FNG` (Motor Esq)** | `AIN1` / `AIN2` | `D26` (`GPIO 26`) / `D27` (`GPIO 27`) | Sentido de giro (Frente / Ré / Freio) da Roda Esquerda |
+| **Driver `TB6612FNG` (1º da fila)** | `PWMA` | `D32` (`GPIO 32`) | Controle de velocidade (PWM) da Roda Esquerda |
+| **Driver `TB6612FNG` (2º e 3º da fila)** | `AIN2` / `AIN1` | `D33` (`GPIO 33`) / `D25` (`GPIO 25`) | Sentido de giro (Frente / Ré / Freio) da Roda Esquerda |
+| **Driver `TB6612FNG` (4º da fila)** | `STBY` | `D26` (`GPIO 26`) | Habilita a ponte H via software (`HIGH` = `3.3V`) |
+| **Driver `TB6612FNG` (5º e 6º da fila)** | `BIN1` / `BIN2` | `D27` (`GPIO 27`) / `D14` (`GPIO 14`) | Sentido de giro (Frente / Ré / Freio) da Roda Direita |
+| **Driver `TB6612FNG` (7º da fila)** | `PWMB` | `D12` (`GPIO 12`) | Controle de velocidade (PWM) da Roda Direita |
 | **Driver `TB6612FNG` (Motor Esq)** | `AO1` / `AO2` | 2 Fios do Motor DC Esquerdo | Saída de potência para o Motor Esquerdo |
-| **Driver `TB6612FNG` (Motor Dir)** | `PWMB` | `D14` (`GPIO 14`) | Controle de velocidade (PWM) da Roda Direita |
-| **Driver `TB6612FNG` (Motor Dir)** | `BIN1` / `BIN2` | `D33` (`GPIO 33`) / `D32` (`GPIO 32`) | Sentido de giro (Frente / Ré / Freio) da Roda Direita |
 | **Driver `TB6612FNG` (Motor Dir)** | `BO1` / `BO2` | 2 Fios do Motor DC Direito | Saída de potência para o Motor Direito |
 | **Encoder `HC-20K` Esquerdo** | `VCC` / `GND` / `D0` | `D4` (`GPIO 4`) / `GND` (do TB6612) / `D34` (`GPIO 34`) | Contagem de pulsos por interrupção da Roda Esquerda |
 | **Encoder `HC-20K` Direito** | `VCC` / `GND` / `D0` | `D15` (`GPIO 15`) / `GND` (do TB6612) / `D35` (`GPIO 35`) | Contagem de pulsos por interrupção da Roda Direita |
@@ -485,14 +489,29 @@ stateDiagram-v2
 - [x] Soldar a entrada do **`LM2596`** e calibrar o trimpot com o multímetro para cravar **`5.0V`** na saída (`OUT+` / `OUT-`).
 - [x] Encaixar as rodas e os **2 discos pretos de 20 furos** nos eixos dos motores.
 - [x] Atualizar o firmware [`esp32_robot_brain.ino`](file:///home/filipe/Desktop/ros2/my_workspace/src/projetos/robo_2wd_control/arduino/esp32_robot_brain/esp32_robot_brain.ino) (Versão 2.1) com controle direto do `TB6612FNG` + leitura por interrupção dos 2 sensores `HC-20K` + publicação em `/wheel_encoders` (10 Hz).
+- [x] Pontas Fêmea nos 4 fios dos motores e fixação dos 2 `HC-20K` no chassi.
+- [x] Jumpers do `TB6612FNG` ligados em fila reta (`D32`..`D12`) e firmware v2.1/v2.2 gravado. O ESP32 conecta ao ROS 2, mas **reinicia ao acelerar os motores** (ver [`STATUS_E_PROBLEMA_ATUAL.txt`](STATUS_E_PROBLEMA_ATUAL.txt)).
+- [x] **Firmware v2.3** escrito e compilado (ainda não gravado): soft-start, PWM máx 180, reconexão real ao agent/Wi-Fi, motivo do reset no Serial. Brownout volta a ficar ligado.
 
-#### ⏳ Pendências Atuais (Onde paramos):
-- [ ] **Pendência 1 (`IN-` do LM2596):** Ignorar o fio extra que soltou do `IN-` (deixar só o fio preto da bateria soldado no `IN-`). Usaremos um jumper Fêmea-Fêmea normal entre um pino `GND` do ESP32 e o `GND` do `TB6612FNG`.
-- [ ] **Pendência 2 (Pontas Fêmea nos 4 fios das rodas):** Emendar uma metade de cabo jumper Fêmea nas 4 pontas soltas dos fios dos motores (torcendo o cobre e isolando com fita isolante ou pingo de solda) para poder espetar em `AO1`, `AO2`, `BO1` e `BO2` do `TB6612FNG`.
-- [ ] **Pendência 3 (Fixar os 2 sensores `HC-20K` na base):** Prender os dois sensores `HC-20K` no chassi de acrílico (com fita dupla-face, cola quente ou abraçadeira/arame) alinhados com os discos de 20 furos.
-- [ ] **Pendência 4 (Espetar os cabos Jumper e Gravar o ESP32):**
-  - Conectar os jumpers conforme a Tabela de Pinagem V2 acima.
-  - Gravar o [`esp32_robot_brain.ino`](file:///home/filipe/Desktop/ros2/my_workspace/src/projetos/robo_2wd_control/arduino/esp32_robot_brain/esp32_robot_brain.ino) no ESP32 via Arduino IDE e testar as rodas + leitura de `/wheel_encoders`.
+#### ⏳ Pendências Atuais (Onde paramos — 22/11/2026):
+> **Bug atual:** ao apertar `W` o carrinho anda um instante, o ESP32 reinicia (pico de corrente dos motores) e fica preso reconectando o Wi-Fi (LED azul apagado, só o vermelho aceso). Causa provável: a corrente dos motores volta pelos pinos `GND` do ESP32.
+
+- [ ] **Pendência 1 — GND de potência direto na bateria (PRINCIPAL):**
+  - Com a bateria desligada, **soldar um jumper na ilha `IN-` do LM2596**, junto com o fio preto da bateria (não cortar o fio da bateria). Alternativa: descascar o meio do fio preto, sem cortar, e enrolar o jumper ali.
+  - Outra ponta do jumper no **8º pino (`GND`)** do lado dos motores do `TB6612FNG`. Manter também o jumper `GND TB6612` ↔ `GND ESP32`.
+  - ⚠️ Usar pouca solda: **não pode encostar no `IN+`**, que fica do lado (esse curto já esquentou o LM2596 uma vez).
+  - Conferir no multímetro: `IN+`↔`IN-` **não** apita; `GND TB6612`↔`IN-` **apita**.
+- [ ] **Pendência 2 — Gravar o firmware v2.3 e testar com o ESP32 no USB:**
+  - Tirar o jumper do `VIN` do ESP32 (o ESP32 fica só no USB; a bateria alimenta só os motores; GNDs continuam ligados).
+  - Placa **ESP32 Dev Module**, abrir o **Serial Monitor em 115200**, rodar o `micro_ros_agent` e o `wasd_teleop_node`, apertar `W`.
+  - Anotar a linha `Motivo do ultimo reset:`. Se aparecer `BROWNOUT`, o problema é alimentação.
+  - Se funcionar no USB, voltar o `VIN` para o `OUT+` do LM2596 e repetir o teste só na bateria.
+- [ ] **Pendência 3 — Capacitores (só se ainda reiniciar):**
+  - Eletrolítico **470–1000 µF, ≥16 V** entre `VM` e `GND` do `TB6612FNG` (faixa clara = negativo, vai no GND). Dá para ligar com jumpers fêmea, sem solda.
+  - Opcional: 220–470 µF entre `VIN` e `GND` do ESP32; 100 nF cerâmico soldado nos terminais de cada motor.
+- [ ] **Pendência 4 — Medir o LM2596 com carga:** medir o `OUT` enquanto o ESP32 conecta no Wi-Fi (não só em repouso), porque ele esquentou no curto e pode ter ficado fraco.
+- [ ] **Pendência 5 — Ligar os 6 fios dos encoders `HC-20K`** (`D4`/`D15` = VCC, `D34`/`D35` = D0, GND) e conferir `/wheel_encoders`.
+- [ ] **Pendência 6 — Depois que estiver estável:** subir `PWM_MAX` de 180 para 200–220 no firmware, se quiser mais velocidade.
 
 #### 🚀 Próximas Etapas (Após fechar a montagem V2):
 - [ ] **Etapa 4 — Integração do Samsung Galaxy S24 FE (Câmera + IMU):**
