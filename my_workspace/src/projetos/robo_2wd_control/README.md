@@ -375,7 +375,7 @@ flowchart LR
 | Componente | Pino no Componente | Pino no ESP32 / Fonte | Função |
 | :--- | :--- | :--- | :--- |
 | **Step-Down (`LM2596`)** | `IN+` | `+` da Bateria + Cabo p/ `VM` do `TB6612FNG` | Recebe $7.4\text{ V}$ a $8.4\text{ V}$ da bateria |
-| **Step-Down (`LM2596`)** | `IN-` | `-` (Fio Preto) da Bateria | Terra de entrada da bateria (não precisa de fio extra) |
+| **Step-Down (`LM2596`)** | `IN-` | `-` da Bateria + Cabo p/ 8º pino (`GND`) do `TB6612FNG` | Retorno direto de corrente dos motores para a bateria |
 | **Step-Down (`LM2596`)** | `OUT+` e `OUT-` | `VIN` e `GND` do ESP32 | Entrega **$5.0\text{ V}$ regulados** para o ESP32 |
 | **Driver `TB6612FNG`** | `VM` | Cabo vindo do `IN+` ($7.4\text{ V}\text{–}8.4\text{ V}$) | Energia direta de força para os 2 motores DC |
 | **Driver `TB6612FNG`** | `VCC` | Pino `3V3` do ESP32 | Alimentação lógica interna do chip ($3.3\text{ V}$) |
@@ -384,11 +384,11 @@ flowchart LR
 | **Driver `TB6612FNG` (2º e 3º da fila)** | `AIN2` / `AIN1` | `D33` (`GPIO 33`) / `D25` (`GPIO 25`) | Sentido de giro (Frente / Ré / Freio) da Roda Esquerda |
 | **Driver `TB6612FNG` (4º da fila)** | `STBY` | `D26` (`GPIO 26`) | Habilita a ponte H via software (`HIGH` = `3.3V`) |
 | **Driver `TB6612FNG` (5º e 6º da fila)** | `BIN1` / `BIN2` | `D27` (`GPIO 27`) / `D14` (`GPIO 14`) | Sentido de giro (Frente / Ré / Freio) da Roda Direita |
-| **Driver `TB6612FNG` (7º da fila)** | `PWMB` | `D12` (`GPIO 12`) | Controle de velocidade (PWM) da Roda Direita |
+| **Driver `TB6612FNG` (7º da fila)** | `PWMB` | `D13` (`GPIO 13` — pula o `D12`) | Controle de velocidade (PWM) da Roda Direita |
 | **Driver `TB6612FNG` (Motor Esq)** | `AO1` / `AO2` | 2 Fios do Motor DC Esquerdo | Saída de potência para o Motor Esquerdo |
 | **Driver `TB6612FNG` (Motor Dir)** | `BO1` / `BO2` | 2 Fios do Motor DC Direito | Saída de potência para o Motor Direito |
-| **Encoder `HC-20K` Esquerdo** | `VCC` / `GND` / `D0` | `D4` (`GPIO 4`) / `GND` (do TB6612) / `D34` (`GPIO 34`) | Contagem de pulsos por interrupção da Roda Esquerda |
-| **Encoder `HC-20K` Direito** | `VCC` / `GND` / `D0` | `D15` (`GPIO 15`) / `GND` (do TB6612) / `D35` (`GPIO 35`) | Contagem de pulsos por interrupção da Roda Direita |
+| **Encoder `HC-20K` Esquerdo** | `VCC` / `GND` / `D0` | `D4` (`GPIO 4`) / `GND` (abaixo de `PWMB` no TB6612) / `D34` (`GPIO 34`) | Contagem de pulsos por interrupção da Roda Esquerda |
+| **Encoder `HC-20K` Direito** | `VCC` / `GND` / `D0` | `D15` (`GPIO 15`) / `D18` (`GPIO 18`, `GND` aux) / `D35` (`GPIO 35`) | Contagem de pulsos por interrupção da Roda Direita |
 
 > [!TIP]
 > **Por que usar os `GPIO 34` e `GPIO 35` para os sensores `HC-20K`?**

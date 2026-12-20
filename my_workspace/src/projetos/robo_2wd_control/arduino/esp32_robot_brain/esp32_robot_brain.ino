@@ -49,16 +49,16 @@
 //   4º STBY -> D26
 //   5º BIN1 -> D27
 //   6º BIN2 -> D14
-//   7º PWMB -> D12  (pino de strapping: o TB6612 tem pull-down interno, então
-//                    fica LOW no boot e funciona. Se um dia o ESP32 não bootar
-//                    com o fio no D12, troque para outro GPIO livre, ex. D13)
+//   7º PWMB -> D13  (pula o D12! O D12 é pino de strapping da tensão da Flash
+//                    VDD_SDIO e pode travar o upload/boot com "Failed to
+//                    communicate with the flash chip")
 #define PWMA_PIN  32
 #define AIN2_PIN  33
 #define AIN1_PIN  25
 #define STBY_PIN  26
 #define BIN1_PIN  27
 #define BIN2_PIN  14
-#define PWMB_PIN  12
+#define PWMB_PIN  13
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  🚗 LIMITES DE PWM E RAMPA (SOFT-START)
@@ -78,6 +78,7 @@ const int RAMP_PWM_PER_S = 600;         // 0 -> 180 em ~0.3 s (corta o pico de p
 
 #define AUX_3V3_LEFT   4    // Fornece 3.3V no pino D4 para o VCC do HC-20K Esquerdo
 #define AUX_3V3_RIGHT  15   // Fornece 3.3V no pino D15 para o VCC do HC-20K Direito
+#define AUX_GND_RIGHT  18   // Fornece GND (0V) no pino D18 para o GND do HC-20K Direito
 
 const float PULSES_PER_REV   = 20.0f;
 const float WHEEL_RADIUS_M   = 0.033f;
@@ -404,6 +405,8 @@ void setup()
   digitalWrite(AUX_3V3_LEFT, HIGH);
   pinMode(AUX_3V3_RIGHT, OUTPUT);
   digitalWrite(AUX_3V3_RIGHT, HIGH);
+  pinMode(AUX_GND_RIGHT, OUTPUT);
+  digitalWrite(AUX_GND_RIGHT, LOW);
 
   pinMode(ENC_LEFT_PIN, INPUT);
   pinMode(ENC_RIGHT_PIN, INPUT);

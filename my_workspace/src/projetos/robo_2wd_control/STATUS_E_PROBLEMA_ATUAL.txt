@@ -104,3 +104,22 @@ CORREÇÕES DE HARDWARE (em ordem de prioridade):
 - Depois: gravar a v2.3 com o ESP32 só no USB (VIN desligado) e olhar o Serial.
 - Capacitores só se ainda reiniciar.
 - Lista completa de pendências: README.md, seção 7, "Pendências Atuais".
+
+7. DIAGNÓSTICO FINAL (20/12/2026) — MEMÓRIA FLASH DO ESP32 PAROU DE RESPONDER:
+--------------------------------------------------------------------------------
+- Upload falhava sempre com "Failed to communicate with the flash chip" +
+  "Serial data stream stopped", inclusive em 115200 baud e com o ESP32 SOZINHO
+  (sem nenhum fio, só o cabo USB). O cabo USB não desconectou (log do kernel).
+- esptool flash-id (com e sem stub): Manufacturer ff / Device ffff -> a flash
+  SPI não responde. Tensão da flash pelo strapping = 3.3V (GPIO12 NÃO é a causa).
+- Log de boot do ROM: "invalid header: 0xffffffff" em loop -> o chip não
+  consegue ler NADA da flash.
+- CONCLUSÃO: a placa ESP32 (MAC 38:18:2b:ea:c1:4c) está com defeito na memória
+  flash / alimentação interna da flash. Isso explica também o sintoma do dia
+  22/11: depois do pico dos motores o ESP32 não bootava mais na bateria.
+- PRÓXIMO PASSO: comprar um ESP32 DevKit V1 (30 pinos) novo e gravar o firmware
+  v2.3 nele. Toda a fiação continua igual (PWMB agora no D13, D12 fica vazio;
+  GND do encoder direito no D18).
+- Antes de ligar a placa nova na bateria: GND do TB6612 ligado direto no IN-
+  (já soldado), OUT+ só no VIN, nunca ligar USB e VIN ao mesmo tempo, e
+  conferir com multímetro que IN+ não encosta em nenhum GND.
