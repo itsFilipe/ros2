@@ -491,27 +491,34 @@ stateDiagram-v2
 - [x] Atualizar o firmware [`esp32_robot_brain.ino`](file:///home/filipe/Desktop/ros2/my_workspace/src/projetos/robo_2wd_control/arduino/esp32_robot_brain/esp32_robot_brain.ino) (Versão 2.1) com controle direto do `TB6612FNG` + leitura por interrupção dos 2 sensores `HC-20K` + publicação em `/wheel_encoders` (10 Hz).
 - [x] Pontas Fêmea nos 4 fios dos motores e fixação dos 2 `HC-20K` no chassi.
 - [x] Jumpers do `TB6612FNG` ligados em fila reta (`D32`..`D12`) e firmware v2.1/v2.2 gravado. O ESP32 conecta ao ROS 2, mas **reinicia ao acelerar os motores** (ver [`STATUS_E_PROBLEMA_ATUAL.txt`](STATUS_E_PROBLEMA_ATUAL.txt)).
-- [x] **Firmware v2.3** escrito e compilado (ainda não gravado): soft-start, PWM máx 180, reconexão real ao agent/Wi-Fi, motivo do reset no Serial. Brownout volta a ficar ligado.
+- [x] **Firmware v2.3** pronto e atualizado no repositório: soft-start (`RAMP_PWM_PER_S = 600`), `PWM_MAX = 180`, reconexão real ao agent/Wi-Fi, motivo do reset no Serial, `PWMB` no `D13` (pulando `D12`) e `D18` como `GND` auxiliar para o encoder direito.
+- [x] Solda do cabo extra de **`GND` de potência no `IN-` do `LM2596`** concluída (para ligar direto no 8º pino `GND` do `TB6612FNG`).
+- [x] **Diagnóstico concluído (20/12/2026):** A memória Flash do ESP32 antigo (`MAC 38:18:2b:ea:c1:4c`) parou de responder (`Manufacturer: ff / Device: ffff`, boot em loop `invalid header: 0xffffffff` mesmo sem nenhum fio ligado — ver [`STATUS_E_PROBLEMA_ATUAL.txt`](STATUS_E_PROBLEMA_ATUAL.txt)).
+- [x] **Compra de reposição e organização (20/12/2026):**
+  - 1x **ESP32 30 pinos USB-C** (pinos soldados)
+  - 10x **Capacitores Eletrolíticos `1000 µF × 16 V` (105°C)**
+  - 1x **Kit 200 peças Espaçadores de Nylon M3 + Parafusos e Porcas** (para montar o 2º andar de `36 mm` e fixar as placas)
+  - 1x **Base de Acrílico Incolor 2WD extra** (2º andar do chassi)
+  - *(Já possui em casa: Protoboard e Chave Liga/Desliga do chassi).*
 
-#### ⏳ Pendências Atuais (Onde paramos — 22/11/2026):
-> **Bug atual:** ao apertar `W` o carrinho anda um instante, o ESP32 reinicia (pico de corrente dos motores) e fica preso reconectando o Wi-Fi (LED azul apagado, só o vermelho aceso). Causa provável: a corrente dos motores volta pelos pinos `GND` do ESP32.
+#### ⏳ Plano de Retomada (Assim que as peças chegarem):
 
-- [ ] **Pendência 1 — GND de potência direto na bateria (PRINCIPAL):**
-  - Com a bateria desligada, **soldar um jumper na ilha `IN-` do LM2596**, junto com o fio preto da bateria (não cortar o fio da bateria). Alternativa: descascar o meio do fio preto, sem cortar, e enrolar o jumper ali.
-  - Outra ponta do jumper no **8º pino (`GND`)** do lado dos motores do `TB6612FNG`. Manter também o jumper `GND TB6612` ↔ `GND ESP32`.
-  - ⚠️ Usar pouca solda: **não pode encostar no `IN+`**, que fica do lado (esse curto já esquentou o LM2596 uma vez).
-  - Conferir no multímetro: `IN+`↔`IN-` **não** apita; `GND TB6612`↔`IN-` **apita**.
-- [ ] **Pendência 2 — Gravar o firmware v2.3 e testar com o ESP32 no USB:**
-  - Tirar o jumper do `VIN` do ESP32 (o ESP32 fica só no USB; a bateria alimenta só os motores; GNDs continuam ligados).
-  - Placa **ESP32 Dev Module**, abrir o **Serial Monitor em 115200**, rodar o `micro_ros_agent` e o `wasd_teleop_node`, apertar `W`.
-  - Anotar a linha `Motivo do ultimo reset:`. Se aparecer `BROWNOUT`, o problema é alimentação.
-  - Se funcionar no USB, voltar o `VIN` para o `OUT+` do LM2596 e repetir o teste só na bateria.
-- [ ] **Pendência 3 — Capacitores (só se ainda reiniciar):**
-  - Eletrolítico **470–1000 µF, ≥16 V** entre `VM` e `GND` do `TB6612FNG` (faixa clara = negativo, vai no GND). Dá para ligar com jumpers fêmea, sem solda.
-  - Opcional: 220–470 µF entre `VIN` e `GND` do ESP32; 100 nF cerâmico soldado nos terminais de cada motor.
-- [ ] **Pendência 4 — Medir o LM2596 com carga:** medir o `OUT` enquanto o ESP32 conecta no Wi-Fi (não só em repouso), porque ele esquentou no curto e pode ter ficado fraco.
-- [ ] **Pendência 5 — Ligar os 6 fios dos encoders `HC-20K`** (`D4`/`D15` = VCC, `D34`/`D35` = D0, GND) e conferir `/wheel_encoders`.
-- [ ] **Pendência 6 — Depois que estiver estável:** subir `PWM_MAX` de 180 para 200–220 no firmware, se quiser mais velocidade.
+- [ ] **Passo 1 — Testar e gravar o ESP32 novo (sozinho no USB, antes de montar):**
+  - Plugar o **ESP32 USB-C novo** sozinho no PC (sem nenhum fio).
+  - Abrir [`esp32_robot_brain.ino`](file:///home/filipe/Desktop/ros2/my_workspace/src/projetos/robo_2wd_control/arduino/esp32_robot_brain/esp32_robot_brain.ino) (v2.3) na Arduino IDE (`ESP32 Dev Module`), gravar (**Upload**) e confirmar no Serial Monitor (`115200`) que ele conecta ao Wi-Fi e ao `micro_ros_agent`.
+- [ ] **Passo 2 — Montar a Estrutura de 2 Andares (Kit M3 + Base 2WD extra):**
+  - **Andar de baixo (Potência):** Suporte das 2x baterias 18650 + **Chave Liga/Desliga** (no fio vermelho da bateria, antes do `LM2596`) + `LM2596` parafusado com espaçadores curtos M3 + `TB6612FNG` (com **capacitor `1000 µF 16 V`** entre `VM` e `GND`, respeitando a faixa branca = negativo no `GND`) + 2 motores e 2 encoders `HC-20K` parafusados.
+  - **Colunas do 2º andar (`36 mm`):** 4 colunas montadas empilhando `12 mm M-F` + `12 mm M-F` + `12 mm F-F` do kit M3 (porca M3 por baixo, parafuso M3 por cima).
+  - **Andar de cima (Cérebro + futuro S24 FE):** `ESP32` novo (com capacitor `1000 µF 16 V` entre `VIN` e `GND` se necessário) + espaço centralizado livre para o celular.
+- [ ] **Passo 3 — Conferência com Multímetro antes de ligar a chave:**
+  - Confirmar no modo continuidade que `IN+` **não** apita com nenhum `GND`.
+  - Confirmar que `OUT+ / OUT-` do `LM2596` está em **`5.0V`** (e medir novamente **com carga** enquanto o ESP32 conecta no Wi-Fi).
+  - ⚠️ **Regra de ouro:** nunca ligar cabo USB e fio `VIN` no ESP32 ao mesmo tempo.
+- [ ] **Passo 4 — Teste das Rodas + Encoders `HC-20K`:**
+  - Ligar a fita de controle do `TB6612FNG` (`D32..D14` + `PWMB` no `D13`) e o `GND` de potência (`IN-` $\rightarrow$ 8º pino `GND` do `TB6612FNG`).
+  - Testar `wasd_teleop_node` (`W, A, S, D, 1, 2`) primeiro no USB (sem `VIN`) e depois 100% na bateria.
+  - Conectar os 6 fios dos encoders `HC-20K` (`D4`/`D15` = `VCC`, `D34`/`D35` = `D0`, `GND` do TB6612 / `D18` = `GND`) e validar `ros2 topic echo /wheel_encoders`.
+  - Depois que estiver 100% estável, opcionalmente subir `PWM_MAX` de `180` para `200–220`.
 
 #### 🚀 Próximas Etapas (Após fechar a montagem V2):
 - [ ] **Etapa 4 — Integração do Samsung Galaxy S24 FE (Câmera + IMU):**
