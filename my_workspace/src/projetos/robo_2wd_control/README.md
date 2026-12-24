@@ -501,24 +501,25 @@ stateDiagram-v2
   - 1x **Base de Acrílico Incolor 2WD extra** (2º andar do chassi)
   - *(Já possui em casa: Protoboard e Chave Liga/Desliga do chassi).*
 
-#### ⏳ Plano de Retomada (Assim que as peças chegarem):
+- [x] **Teste na Bancada com ESP32 #2 + Capacitores `1000 µF` (24/12/2026):**
+  - **Teste A (USB + Motores na bateria):** ✅ Sucesso! As 2 rodas giraram (identificado mau contato na emenda do motor direito) e o ESP32 não reiniciou.
+  - **Incidente no Teste B (Bateria no `VIN`):** ❌ Por engano na protoboard (que tinha `8V` de um lado e `5V` do outro), chegaram `8V` no cabo do `VIN` e o regulador interno do ESP32 #2 (USB-C) queimou em curto. O **`LM2596` foi testado fora da protoboard e está 100% bom (`5.0V`)**, assim como o `TB6612FNG`, capacitores, motores e encoders. (Detalhes em [`STATUS_E_PROBLEMA_ATUAL.txt`](STATUS_E_PROBLEMA_ATUAL.txt)).
 
-- [ ] **Passo 1 — Testar e gravar o ESP32 novo (sozinho no USB, antes de montar):**
-  - Plugar o **ESP32 USB-C novo** sozinho no PC (sem nenhum fio).
-  - Abrir [`esp32_robot_brain.ino`](file:///home/filipe/Desktop/ros2/my_workspace/src/projetos/robo_2wd_control/arduino/esp32_robot_brain/esp32_robot_brain.ino) (v2.3) na Arduino IDE (`ESP32 Dev Module`), gravar (**Upload**) e confirmar no Serial Monitor (`115200`) que ele conecta ao Wi-Fi e ao `micro_ros_agent`.
-- [ ] **Passo 2 — Montar a Estrutura de 2 Andares (Kit M3 + Base 2WD extra):**
-  - **Andar de baixo (Potência):** Suporte das 2x baterias 18650 + **Chave Liga/Desliga** (no fio vermelho da bateria, antes do `LM2596`) + `LM2596` parafusado com espaçadores curtos M3 + `TB6612FNG` (com **capacitor `1000 µF 16 V`** entre `VM` e `GND`, respeitando a faixa branca = negativo no `GND`) + 2 motores e 2 encoders `HC-20K` parafusados.
-  - **Colunas do 2º andar (`36 mm`):** 4 colunas montadas empilhando `12 mm M-F` + `12 mm M-F` + `12 mm F-F` do kit M3 (porca M3 por baixo, parafuso M3 por cima).
-  - **Andar de cima (Cérebro + futuro S24 FE):** `ESP32` novo (com capacitor `1000 µF 16 V` entre `VIN` e `GND` se necessário) + espaço centralizado livre para o celular.
-- [ ] **Passo 3 — Conferência com Multímetro antes de ligar a chave:**
-  - Confirmar no modo continuidade que `IN+` **não** apita com nenhum `GND`.
-  - Confirmar que `OUT+ / OUT-` do `LM2596` está em **`5.0V`** (e medir novamente **com carga** enquanto o ESP32 conecta no Wi-Fi).
-  - ⚠️ **Regra de ouro:** nunca ligar cabo USB e fio `VIN` no ESP32 ao mesmo tempo.
-- [ ] **Passo 4 — Teste das Rodas + Encoders `HC-20K`:**
-  - Ligar a fita de controle do `TB6612FNG` (`D32..D14` + `PWMB` no `D13`) e o `GND` de potência (`IN-` $\rightarrow$ 8º pino `GND` do `TB6612FNG`).
-  - Testar `wasd_teleop_node` (`W, A, S, D, 1, 2`) primeiro no USB (sem `VIN`) e depois 100% na bateria.
-  - Conectar os 6 fios dos encoders `HC-20K` (`D4`/`D15` = `VCC`, `D34`/`D35` = `D0`, `GND` do TB6612 / `D18` = `GND`) e validar `ros2 topic echo /wheel_encoders`.
-  - Depois que estiver 100% estável, opcionalmente subir `PWM_MAX` de `180` para `200–220`.
+#### ⏳ Plano de Retomada (2 Caminhos Possíveis):
+
+> ⚠️ **Regra de Ouro daqui pra frente:** **NUNCA** colocar `8V` e `5V` em trilhas opostas da mesma protoboard, e **SEMPRE** medir `+5.0V` na pontinha do cabo `VIN` com o multímetro imediatamente antes de espetar no ESP32!
+
+- [ ] **Caminho A — Continuar com R\$ 0 usando o Arduino Uno R3 (já disponível em casa):**
+  - Usar **Arduino Uno + `TB6612FNG` + 2x `HC-20K` + Capacitor `1000 µF`**.
+  - O Arduino Uno aceita **`7V–12V` direto no pino `VIN`** (não precisa do `LM2596` e não queima com `8V`!).
+  - Conecta no ROS 2 via cabo USB (`motor_bridge_node` no PC) ou **sem fio** plugando o Arduino Uno no **Samsung Galaxy S24 FE** via cabo USB-C OTG (o S24 FE faz o papel de Wi-Fi + Câmera + IMU!).
+- [ ] **Caminho B — Voltar para o ESP32 Standalone (quando comprar outro ESP32):**
+  - Alimentar o ESP32 com um `LM2596` dedicado **fora da linha de 8V** (ou com um mini powerbank USB direto na porta USB-C, deixando as 18650 100% isoladas só para o `VM` do `TB6612FNG`).
+  - Gravar o [`esp32_robot_brain.ino`](file:///home/filipe/Desktop/ros2/my_workspace/src/projetos/robo_2wd_control/arduino/esp32_robot_brain/esp32_robot_brain.ino) (`v2.3`) sozinho no USB antes de conectar qualquer fio.
+- [ ] **Pendências comuns aos dois caminhos:**
+  - Reforçar a emenda/solda do fio do **Motor Direito** (estava com mau contato).
+  - Quando os **espaçadores M3** chegarem: montar o 2º andar (`36 mm` com a Base 2WD extra) e instalar a **Chave Liga/Desliga** no fio vermelho da bateria.
+  - Conectar os 6 fios dos encoders `HC-20K` e validar a leitura de velocidade/odometria.
 
 #### 🚀 Próximas Etapas (Após fechar a montagem V2):
 - [ ] **Etapa 4 — Integração do Samsung Galaxy S24 FE (Câmera + IMU):**

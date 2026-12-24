@@ -123,3 +123,36 @@ CORREÇÕES DE HARDWARE (em ordem de prioridade):
 - Antes de ligar a placa nova na bateria: GND do TB6612 ligado direto no IN-
   (já soldado), OUT+ só no VIN, nunca ligar USB e VIN ao mesmo tempo, e
   conferir com multímetro que IN+ não encosta em nenhum GND.
+
+8. INCIDENTE E LIÇÃO APRENDIDA (24/12/2026) — ESP32 #2 (USB-C) E PROVA DO LM2596:
+--------------------------------------------------------------------------------
+- Peças novas chegaram: ESP32 #2 (30 pinos USB-C), 10x capacitores 1000uF 16V
+  e base acrílica 2WD extra (ainda faltam chegar os espaçadores M3).
+- Teste A (ESP32 #2 no USB-C + motores na bateria com capacitores 1000uF na
+  protoboard): SUCESSO! As duas rodas giraram (identificado um mau contato no
+  fio do motor direito que ao mexer voltou a girar) e o ESP32 NÃO reiniciou!
+- Teste B (migração para bateria no pino VIN):
+  * Ao conectar o Cabo 4 no pino VIN do ESP32 #2, o LED azul não acendeu e o
+    ESP32 aqueceu rapidamente.
+  * Medição com multímetro na ponta do Cabo 4 mostrou 8.0V (em vez de 5.0V).
+  * Teste isolado do LM2596 fora da protoboard confirmou 5.0V perfeitos -> ou
+    seja, o LM2596 está 100% BOM; houve troca de lado entre IN+ (8V) e OUT+
+    (5V) na protoboard (os dois lados da protoboard são visualmente idênticos).
+  * Teste isolado do ESP32 #2 (100% pelado, sem nenhum fio, só no USB-C):
+    esquentou rápido e acendeu apenas o LED vermelho -> regulador interno do
+    ESP32 #2 (que nos modelos USB-C suporta no máx ~6V) entrou em curto ao
+    receber 8V no VIN.
+- ESTADO DAS PEÇAS EM 24/12/2026:
+  * BOM / FUNCIONANDO: TB6612FNG, LM2596 (5.0V OK), 2x Motores TT (reforçar
+    emenda do motor direito), 2x Encoders HC-20K, 10x Capacitores 1000uF 16V,
+    2x Baterias 18650, Protoboard 400 furos, Arduino Uno R3 (guardado da V1).
+  * COM DEFEITO:
+    - ESP32 #1 (micro-USB, MAC 38:18:2b:ea:c1:4c): memória Flash morta (ff ffff).
+    - ESP32 #2 (USB-C): regulador de tensão interno em curto após 8V no VIN.
+- REGRA DE OURO PARA NÃO QUEIMAR MAIS NENHUMA PLACA:
+  1) NUNCA colocar trilha de 8V e trilha de 5V nos dois lados da mesma protoboard.
+  2) SEMPRE medir a ponta do cabo VIN com o multímetro (+5.0V) 1 segundo ANTES
+     de espetar no ESP32.
+  3) Alternativas para continuar sem comprar outro ESP32 agora:
+     - Usar o Arduino Uno R3 (aceita 7V-12V direto no VIN!) + TB6612FNG + 2x HC-20K
+       via cabo USB no PC (ou via cabo OTG direto no Samsung S24 FE!).
