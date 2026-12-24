@@ -505,21 +505,25 @@ stateDiagram-v2
   - **Teste A (USB + Motores na bateria):** ✅ Sucesso! As 2 rodas giraram (identificado mau contato na emenda do motor direito) e o ESP32 não reiniciou.
   - **Incidente no Teste B (Bateria no `VIN`):** ❌ Por engano na protoboard (que tinha `8V` de um lado e `5V` do outro), chegaram `8V` no cabo do `VIN` e o regulador interno do ESP32 #2 (USB-C) queimou em curto. O **`LM2596` foi testado fora da protoboard e está 100% bom (`5.0V`)**, assim como o `TB6612FNG`, capacitores, motores e encoders. (Detalhes em [`STATUS_E_PROBLEMA_ATUAL.txt`](STATUS_E_PROBLEMA_ATUAL.txt)).
 
-#### ⏳ Plano de Retomada (2 Caminhos Possíveis):
+#### ⏳ Plano de Retomada (Decisão: ESP32 #3 + Montagem Definitiva em 2 Andares):
 
-> ⚠️ **Regra de Ouro daqui pra frente:** **NUNCA** colocar `8V` e `5V` em trilhas opostas da mesma protoboard, e **SEMPRE** medir `+5.0V` na pontinha do cabo `VIN` com o multímetro imediatamente antes de espetar no ESP32!
+> ⚠️ **Regras de Ouro aprendidas (para NUNCA mais queimar um ESP32):**
+> 1. **NUNCA** colocar trilha de `8V` e trilha de `5V` na mesma protoboard.
+> 2. **SEMPRE** medir a ponta do cabo do `VIN` com o multímetro (`+5.0V`, positivo!) **1 segundo antes** de espetar no ESP32.
+> 3. **NUNCA** ligar o cabo USB e o fio `VIN` no ESP32 ao mesmo tempo.
+> 4. Preferir ESP32 com regulador **`AMS1117`** (chip maior de 3 pernas + aba metálica perto do `VIN`) ou alimentar o ESP32 por mini powerbank direto no USB, deixando as baterias 18650 100% isoladas no `VM` do `TB6612FNG` (com `GND` comum).
 
-- [ ] **Caminho A — Continuar com R\$ 0 usando o Arduino Uno R3 (já disponível em casa):**
-  - Usar **Arduino Uno + `TB6612FNG` + 2x `HC-20K` + Capacitor `1000 µF`**.
-  - O Arduino Uno aceita **`7V–12V` direto no pino `VIN`** (não precisa do `LM2596` e não queima com `8V`!).
-  - Conecta no ROS 2 via cabo USB (`motor_bridge_node` no PC) ou **sem fio** plugando o Arduino Uno no **Samsung Galaxy S24 FE** via cabo USB-C OTG (o S24 FE faz o papel de Wi-Fi + Câmera + IMU!).
-- [ ] **Caminho B — Voltar para o ESP32 Standalone (quando comprar outro ESP32):**
-  - Alimentar o ESP32 com um `LM2596` dedicado **fora da linha de 8V** (ou com um mini powerbank USB direto na porta USB-C, deixando as 18650 100% isoladas só para o `VM` do `TB6612FNG`).
-  - Gravar o [`esp32_robot_brain.ino`](file:///home/filipe/Desktop/ros2/my_workspace/src/projetos/robo_2wd_control/arduino/esp32_robot_brain/esp32_robot_brain.ino) (`v2.3`) sozinho no USB antes de conectar qualquer fio.
-- [ ] **Pendências comuns aos dois caminhos:**
+- [ ] **Passo 1 — Testar e gravar o ESP32 #3 (100% sozinho no USB):**
+  - Gravar [`esp32_robot_brain.ino`](file:///home/filipe/Desktop/ros2/my_workspace/src/projetos/robo_2wd_control/arduino/esp32_robot_brain/esp32_robot_brain.ino) (`v2.3`, já pronto) e confirmar LED azul fixo conectado ao `micro_ros_agent`.
+- [ ] **Passo 2 — Revisar Motor Direito + Montar os 2 Andares (quando chegarem os Espaçadores M3 + ESP32 #3):**
   - Reforçar a emenda/solda do fio do **Motor Direito** (estava com mau contato).
-  - Quando os **espaçadores M3** chegarem: montar o 2º andar (`36 mm` com a Base 2WD extra) e instalar a **Chave Liga/Desliga** no fio vermelho da bateria.
-  - Conectar os 6 fios dos encoders `HC-20K` e validar a leitura de velocidade/odometria.
+  - **Andar de baixo (Potência — `8V`):** Suporte das 2x 18650 + **Chave Liga/Desliga** (no fio vermelho) + `LM2596` (saída `5.0V` confirmada no multímetro) + `TB6612FNG` + **Capacitor `1000 µF 16 V`** entre `VM` e `GND` + 2 motores e 2 encoders `HC-20K`.
+  - **Colunas do 2º andar (`36 mm`):** 4 colunas do kit M3 (`12 mm M-F` + `12 mm M-F` + `12 mm F-F`) sustentando a **Base 2WD extra**.
+  - **Andar de cima (Cérebro — `5V`/`3.3V`):** `ESP32 #3` + espaço centralizado para o Samsung S24 FE.
+- [ ] **Passo 3 — Testar Rodas + Encoders `HC-20K`:**
+  - Confirmar `+5.0V` no multímetro antes de ligar o `VIN`, testar `wasd_teleop_node` 100% sem fio na bateria.
+  - Conectar os 6 fios dos 2 encoders `HC-20K` (`D4`/`D15` = `VCC`, `D34`/`D35` = `D0`, `GND` do TB6612 / `D18` = `GND`) e validar `ros2 topic echo /wheel_encoders`.
+  - Implementar controle **PID de velocidade** no ESP32 (para compensar qualquer diferença entre as duas rodas) e partir para as **Etapas 4 e 5** (Samsung S24 FE: Câmera + IMU + Pseudo-LiDAR `/scan`).
 
 #### 🚀 Próximas Etapas (Após fechar a montagem V2):
 - [ ] **Etapa 4 — Integração do Samsung Galaxy S24 FE (Câmera + IMU):**
